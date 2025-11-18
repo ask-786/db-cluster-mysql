@@ -1,0 +1,19 @@
+[mysqld]
+server-id = 3
+log_bin = binlog
+binlog_format = ROW
+gtid_mode = ON
+enforce_gtid_consistency = ON
+log_slave_updates = ON
+transaction_write_set_extraction = XXHASH64
+
+plugin_load_add = group_replication.so
+
+loose-group_replication_group_name = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+loose-group_replication_start_on_boot = OFF
+loose-group_replication_local_address = "mysql3:33061"
+loose-group_replication_group_seeds = "mysql1:33061,mysql2:33061,mysql3:33061"
+
+loose-group_replication_bootstrap_group = OFF
+loose-group_replication_single_primary_mode = ON
+loose-group_replication_enforce_update_everywhere_checks = OFF

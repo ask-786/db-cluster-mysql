@@ -6,11 +6,8 @@ services:
     container_name: mysql1
     environment:
       MYSQL_ROOT_PASSWORD: rootpass
-      MYSQL_DATABASE: demo
-      MYSQL_USER: app_user
-      MYSQL_PASSWORD: app_pass
     volumes:
-      - ./db/mysql1-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./mysql/mysql1.cnf:/etc/mysql/conf.d/mysql1.cnf:ro
     networks:
       - app-net
 
@@ -19,11 +16,8 @@ services:
     container_name: mysql2
     environment:
       MYSQL_ROOT_PASSWORD: rootpass
-      MYSQL_DATABASE: demo
-      MYSQL_USER: app_user
-      MYSQL_PASSWORD: app_pass
     volumes:
-      - ./db/mysql2-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./mysql/mysql2.cnf:/etc/mysql/conf.d/mysql2.cnf:ro
     networks:
       - app-net
 
@@ -32,26 +26,25 @@ services:
     container_name: mysql3
     environment:
       MYSQL_ROOT_PASSWORD: rootpass
-      MYSQL_DATABASE: demo
-      MYSQL_USER: app_user
-      MYSQL_PASSWORD: app_pass
     volumes:
-      - ./db/mysql3-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./mysql/mysql3.cnf:/etc/mysql/conf.d/mysql3.cnf:ro
     networks:
       - app-net
 
   db-router:
-    image: haproxy:2.9
+    image: mysql/mysql-router:8.0
     container_name: db-router
-    volumes:
-      - ./router/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
-    ports:
-      - "3307:3306"
-      - "8404:8404"
+    environment:
+      MYSQL_HOST: mysql1
+      MYSQL_PORT: 3306
+      MYSQL_USER: cluster_admin
+      MYSQL_PASSWORD: cluster_pass
+      MYSQL_INNODB_CLUSTER_MEMBERS: "mysql1:3306,mysql2:3306,mysql3:3306"
     depends_on:
       - mysql1
-      - mysql2
-      - mysql3
+    ports:
+      - "6446:6446" # RW classic
+      - "6447:6447" # RO classic
     networks:
       - app-net
 
@@ -60,7 +53,7 @@ services:
     container_name: node-server
     environment:
       DB_HOST: db-router
-      DB_PORT: 3306
+      DB_PORT: 6446
       DB_USER: app_user
       DB_PASSWORD: app_pass
       DB_DATABASE: demo
