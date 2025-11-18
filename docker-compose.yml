@@ -1,0 +1,76 @@
+version: "3.9"
+
+services:
+  mysql1:
+    image: mysql:8.0
+    container_name: mysql1
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: demo
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: app_pass
+    volumes:
+      - ./db/mysql1-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - app-net
+
+  mysql2:
+    image: mysql:8.0
+    container_name: mysql2
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: demo
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: app_pass
+    volumes:
+      - ./db/mysql2-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - app-net
+
+  mysql3:
+    image: mysql:8.0
+    container_name: mysql3
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: demo
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: app_pass
+    volumes:
+      - ./db/mysql3-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - app-net
+
+  db-router:
+    image: haproxy:2.9
+    container_name: db-router
+    volumes:
+      - ./router/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    ports:
+      - "3307:3306"
+      - "8404:8404"
+    depends_on:
+      - mysql1
+      - mysql2
+      - mysql3
+    networks:
+      - app-net
+
+  server:
+    build: ./server
+    container_name: node-server
+    environment:
+      DB_HOST: db-router
+      DB_PORT: 3306
+      DB_USER: app_user
+      DB_PASSWORD: app_pass
+      DB_DATABASE: demo
+    depends_on:
+      - db-router
+    ports:
+      - "3000:3000"
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    driver: bridge
